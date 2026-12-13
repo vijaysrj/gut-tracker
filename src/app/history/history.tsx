@@ -95,6 +95,78 @@ function rangeLabel(period: Period, start: Date, end: Date) {
   return `${start.toLocaleDateString([], opts)} – ${last.toLocaleDateString([], { ...opts, year: "numeric" })}`;
 }
 
+function ymd(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function parseYmd(v: string) {
+  const [y, m, d] = v.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function ExportPanel({ from, to, onClose }: { from: Date; to: Date; onClose: () => void }) {
+  const [today] = useState(() => startOf("day", new Date()));
+  const [a, setA] = useState(ymd(from));
+  const [b, setB] = useState(ymd(shift("day", to, -1)));
+  const start = a ? parseYmd(a) : null;
+  const end = b ? shift("day", parseYmd(b), 1) : null;
+  const valid = start && end && start < end;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const href = valid
+    ? `/api/export?from=${start.toISOString()}&to=${end.toISOString()}&tz=${encodeURIComponent(tz)}`
+    : undefined;
+  const preset = (days: number) => {
+    setA(ymd(shift("day", today, -(days - 1))));
+    setB(ymd(today));
+  };
+  return (
+    <section className="space-y-3 rounded-xl border border-accent/30 bg-surface p-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-medium">Export to Excel</h2>
+        <button onClick={onClose} className="text-sm text-muted">
+          Close
+        </button>
+      </div>
+      <p className="text-xs text-muted">
+        A spreadsheet with a daily summary, every meal with its nutrients, each food item, and your symptoms. Good for
+        sharing with a nutritionist or doctor.
+      </p>
+      <div className="flex flex-wrap gap-2 text-xs">
+        {[
+          ["Last 7 days", 7],
+          ["Last 30 days", 30],
+          ["Last 3 months", 91],
+          ["Last year", 365],
+        ].map(([label, days]) => (
+          <button key={label} onClick={() => preset(days as number)} className="rounded-full bg-bubble px-3 py-1">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <label className="space-y-1">
+          <span className="text-xs text-muted">From</span>
+          <input type="date" value={a} max={b || undefined} onChange={(e) => setA(e.target.value)}
+            className="w-full rounded-lg border border-black/10 bg-background px-2 py-1.5 dark:border-white/15" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-xs text-muted">To</span>
+          <input type="date" value={b} min={a || undefined} onChange={(e) => setB(e.target.value)}
+            className="w-full rounded-lg border border-black/10 bg-background px-2 py-1.5 dark:border-white/15" />
+        </label>
+      </div>
+      <a
+        href={href}
+        aria-disabled={!valid}
+        className={`block rounded-xl bg-accent px-4 py-2.5 text-center font-medium text-white ${valid ? "" : "pointer-events-none opacity-50"}`}
+      >
+        Download .xlsx
+      </a>
+    </section>
+  );
+}
+
 function sum(meals: Meal[]): Totals {
   const t = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, sugar_g: 0, micros: {} } as Totals;
   for (const m of meals) {
@@ -197,6 +269,7 @@ export default function History() {
   const [loaded, setLoaded] = useState<{ key: string; meals?: Meal[]; symptoms?: Symptom[]; error?: string } | null>(null);
   const router = useRouter();
   const [showMicros, setShowMicros] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const end = useMemo(() => shift(period, start, 1), [period, start]);
   const isCurrent = end.getTime() > today.getTime();
@@ -259,7 +332,9 @@ export default function History() {
             ‹ Chat
           </Link>
           <h1 className="text-lg font-semibold">History</h1>
-          <span className="w-10" />
+          <button onClick={() => setExporting((v) => !v)} className="text-sm font-medium text-accent">
+            Export
+          </button>
         </div>
         <div className="mx-auto mt-3 grid max-w-2xl grid-cols-3 rounded-xl bg-bubble p-1 text-sm">
           {(["day", "week", "month"] as const).map((p) => (
@@ -289,6 +364,9 @@ export default function History() {
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        {exporting && (
+          <ExportPanel key={`${period}${start.getTime()}`} from={start} to={end} onClose={() => setExporting(false)} />
+        )}
         {error && <p className="text-center text-sm text-red-600">{error}</p>}
         {!data && !error && <p className="text-center text-sm text-muted">Loading…</p>}
 
