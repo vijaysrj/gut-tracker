@@ -151,9 +151,14 @@ export default function Chat() {
     <div className="flex h-dvh flex-col">
       <header className="flex items-center justify-between border-b border-black/5 bg-surface/80 px-4 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur dark:border-white/10">
         <h1 className="text-lg font-semibold">🥗 Gut Tracker</h1>
-        <form action="/api/logout" method="post">
-          <button className="text-sm text-muted">Sign out</button>
-        </form>
+        <div className="flex items-center gap-4">
+          <a href="/history" className="text-sm font-medium text-accent">
+            📊 History
+          </a>
+          <form action="/api/logout" method="post">
+            <button className="text-sm text-muted">Sign out</button>
+          </form>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 py-4">
