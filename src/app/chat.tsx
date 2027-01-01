@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MealCard, Message, SymptomCard } from "@/lib/db";
 import { resizeImage } from "@/lib/image";
+import { TodayGoals } from "./goals";
 
 function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -160,6 +161,7 @@ export default function Chat() {
           </form>
         </div>
       </header>
+      <TodayGoals refreshKey={messages?.length ?? 0} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 py-4">
         {messages === null && <p className="text-center text-sm text-muted">Loading…</p>}

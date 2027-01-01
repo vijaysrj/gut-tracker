@@ -69,6 +69,14 @@ export function ensureSchema() {
       await db`CREATE INDEX IF NOT EXISTS messages_user_idx ON messages (user_email, created_at)`;
       await db`CREATE INDEX IF NOT EXISTS meals_user_eaten_at_idx ON meals (user_email, eaten_at)`;
       await db`CREATE INDEX IF NOT EXISTS symptoms_user_occurred_at_idx ON symptoms (user_email, occurred_at)`;
+      // Daily protein/fibre targets, one row per person (defaults in lib/goals.ts until saved).
+      await db`CREATE TABLE IF NOT EXISTS goals (
+        user_email TEXT PRIMARY KEY,
+        weight_kg NUMERIC,
+        protein_per_kg NUMERIC NOT NULL DEFAULT 1.6,
+        fiber_g NUMERIC NOT NULL DEFAULT 30,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
     })().catch((e) => {
       schemaReady = null;
       throw e;
