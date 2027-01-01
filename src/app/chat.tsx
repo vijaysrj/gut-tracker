@@ -44,9 +44,7 @@ function MealCardView({ m }: { m: MealCard }) {
   const where =
     m.location_type === "outside"
       ? ["🍽️ Outside", m.place, money(m.amount_spent, m.currency)].filter(Boolean).join(" · ")
-      : m.location_type === "home"
-        ? "🏠 Home"
-        : "❓ Home or outside?";
+      : "🏠 Home";
   return (
     <div className="rounded-xl border border-black/5 bg-surface px-3 py-2 text-sm dark:border-white/10">
       <div className="font-medium">{m.description}</div>
