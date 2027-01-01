@@ -132,15 +132,17 @@ export async function GET(req: Request) {
   // 1. Daily summary
   const daily = new Map<
     string,
-    { day: string; meals: number; outside: number; spent: number; totals: number[]; symptoms: string[] }
+    { day: string; meals: number; outside: number; spent: number; totals: number[]; ate: string[]; symptoms: string[] }
   >();
   const dayOf = (k: string, v: Date | string) => {
-    if (!daily.has(k)) daily.set(k, { day: weekday(v), meals: 0, outside: 0, spent: 0, totals: MACROS.map(() => 0), symptoms: [] });
+    if (!daily.has(k)) daily.set(k, { day: weekday(v), meals: 0, outside: 0, spent: 0, totals: MACROS.map(() => 0), ate: [], symptoms: [] });
     return daily.get(k)!;
   };
   for (const m of meals) {
     const d = dayOf(date(m.eaten_at), m.eaten_at);
     d.meals++;
+    const items = (m.items ?? []).map((i) => `${i.name} (${i.quantity})`).join(", ");
+    d.ate.push(`${time(m.eaten_at)} ${m.description}${items ? `: ${items}` : ""}${m.location_type === "outside" ? ` [outside${m.place ? `, ${m.place}` : ""}]` : ""}`);
     if (m.location_type === "outside") {
       d.outside++;
       d.spent += Number(m.amount_spent ?? 0);
@@ -155,16 +157,16 @@ export async function GET(req: Request) {
   const summary = sheet(
     "Daily summary",
     [
-      "Date", "Day", "Meals", "Eaten outside", "Spent outside", ...MACRO_HEADERS,
+      "Date", "Day", "What I ate", "Meals", "Eaten outside", "Spent outside", ...MACRO_HEADERS,
       `Protein goal met (${target.protein_g ?? "no target"}${target.protein_g != null ? " g" : ""})`,
       `Fibre goal met (${target.fiber_g} g)`, "Symptoms",
     ],
-    [12, 6, 8, 10, 12, 12, 11, 11, 10, 10, 10, 14, 14, 50],
+    [12, 6, 70, 8, 10, 12, 12, 11, 11, 10, 10, 10, 14, 14, 50],
   );
   for (const [k, d] of [...daily.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const logged = d.meals > 0;
     summary.addRow([
-      k, d.day, d.meals, d.outside, d.spent || null, ...d.totals.map(num),
+      k, d.day, d.ate.join("\n") || null, d.meals, d.outside, d.spent || null, ...d.totals.map(num),
       logged ? met(d.totals[P], target.protein_g) : null,
       logged ? met(d.totals[F], target.fiber_g) : null,
       d.symptoms.join("; ") || null,
