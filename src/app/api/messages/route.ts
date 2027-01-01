@@ -117,7 +117,7 @@ export async function POST(req: Request) {
     meta.meals!.push({
       id: row.id,
       description: m.description,
-      location_type: m.location_type,
+      location_type: m.location_type === "outside" ? "outside" : "home",
       place: m.place,
       amount_spent: m.amount_spent,
       currency: m.amount_spent != null ? (m.currency ?? "INR") : null,

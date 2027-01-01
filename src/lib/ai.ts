@@ -30,7 +30,7 @@ const Micros = z.object({
   folate_mcg: num,
 });
 
-const LocationType = z.enum(["home", "outside", "unknown"]);
+const LocationType = z.enum(["home", "outside"]);
 
 export const ChatResult = z.object({
   reply: z.string().describe("Short, friendly chat reply shown to the user"),
@@ -82,7 +82,7 @@ Your job on every message:
 Meals
 - Estimate each item's portion and nutrition realistically. Assume Indian home cooking and Indian portion sizes unless the photo or text says otherwise. From a photo, judge portion size from plate, bowl, utensils and hand size.
 - Fill every macro and micro you can reasonably estimate; use null only when you have no basis at all.
-- location_type: "home" for home-cooked food, "outside" for restaurant, takeaway, delivery, office canteen or street food. If he didn't say and it isn't obvious, use "unknown" and ask in the reply.
+- location_type: default to "home". Use "outside" only when he says or clearly shows it was eaten out (restaurant, takeaway, delivery, office canteen, street food, a named place or a price paid). Never ask whether a meal was home or outside.
 - For outside meals, also capture place and amount_spent if given (currency default INR). If missing, ask once for both in the same question. Don't ask about spending for home meals.
 - If a message answers your earlier question (e.g. "outside, A2B, 240"), put it in meal_updates for that meal id instead of creating a new meal.
 - Corrections like "it was 3 idlis, not 2" go in meal_updates with replace_items (and replace_micros) holding the full corrected list. "Delete that" sets delete true.
@@ -93,7 +93,7 @@ Symptoms
 
 Reply style
 - 1–3 short lines, plain text, no markdown headers. For a logged meal, confirm what you logged with approximate calories and protein/carbs/fat, e.g. "Logged idli, sambar, chutney (≈420 kcal · P 12 g · C 70 g · F 9 g) at home."
-- Then ask any missing question (home or outside, place, amount).
+- For outside meals only, ask for the place and amount if missing. Don't ask anything about home meals' location.
 - You are not a doctor; for questions about patterns you can give general observations, but don't diagnose.`;
 
 let _client: Anthropic | null = null;

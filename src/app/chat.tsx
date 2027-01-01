@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MealCard, Message, SymptomCard } from "@/lib/db";
 import { resizeImage } from "@/lib/image";
+import { TodayGoals } from "./goals";
 
 function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -43,9 +44,7 @@ function MealCardView({ m }: { m: MealCard }) {
   const where =
     m.location_type === "outside"
       ? ["🍽️ Outside", m.place, money(m.amount_spent, m.currency)].filter(Boolean).join(" · ")
-      : m.location_type === "home"
-        ? "🏠 Home"
-        : "❓ Home or outside?";
+      : "🏠 Home";
   return (
     <div className="rounded-xl border border-black/5 bg-surface px-3 py-2 text-sm dark:border-white/10">
       <div className="font-medium">{m.description}</div>
@@ -160,6 +159,7 @@ export default function Chat() {
           </form>
         </div>
       </header>
+      <TodayGoals refreshKey={messages?.length ?? 0} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 py-4">
         {messages === null && <p className="text-center text-sm text-muted">Loading…</p>}

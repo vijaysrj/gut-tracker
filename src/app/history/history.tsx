@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { GoalBars, GoalsEditor, goalStatus, useGoals } from "../goals";
+import { targets, type Goals } from "@/lib/goals";
 
 type Period = "day" | "week" | "month";
 
@@ -252,6 +254,60 @@ function MealRow({ m, showItems }: { m: Meal; showItems: boolean }) {
   );
 }
 
+function GoalMark({ met, label }: { met: boolean | null; label: string }) {
+  if (met == null) return null;
+  return (
+    <span className={met ? "text-emerald-600 dark:text-emerald-400" : "opacity-60"}>
+      {met ? "✓" : "✗"} {label}
+    </span>
+  );
+}
+
+function GoalHitTile({ label, n, total, target, onEdit }: {
+  label: string;
+  n: number | null;
+  total: number;
+  target: string;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="flex-1 rounded-xl bg-surface px-3 py-2">
+      <div className="text-xs text-muted">
+        {label} <span className="opacity-70">· {target}</span>
+      </div>
+      <div className="text-lg font-semibold tabular-nums">
+        {n == null ? (
+          <button onClick={onEdit} className="text-sm font-medium text-accent">
+            Set your weight
+          </button>
+        ) : (
+          <>
+            {n}
+            <span className="text-sm font-normal text-muted"> of {total} days</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Week/month: how many logged days hit each target. */
+function GoalSummary({ goals, days, onEdit }: { goals: Goals; days: { meals: Meal[] }[]; onEdit: () => void }) {
+  const t = targets(goals);
+  const logged = days.filter((d) => d.meals.length > 0);
+  const hits = logged.map((d) => {
+    const x = sum(d.meals);
+    return goalStatus(goals, x.protein_g, x.fiber_g);
+  });
+  const count = (k: "protein" | "fiber") => hits.filter((h) => h[k]).length;
+  return (
+    <div className="flex gap-2">
+      <GoalHitTile onEdit={onEdit} total={logged.length} label="Protein goal hit" n={t.protein_g == null ? null : count("protein")} target={t.protein_g == null ? "no target" : `${t.protein_g} g`} />
+      <GoalHitTile onEdit={onEdit} total={logged.length} label="Fibre goal hit" n={count("fiber")} target={`${t.fiber_g} g`} />
+    </div>
+  );
+}
+
 function SymptomRow({ s }: { s: Symptom }) {
   return (
     <li className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-sm">
@@ -270,6 +326,8 @@ export default function History() {
   const router = useRouter();
   const [showMicros, setShowMicros] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const { goals, saved: goalsSaved, save: saveGoals } = useGoals();
+  const [editingGoals, setEditingGoals] = useState(false);
 
   const end = useMemo(() => shift(period, start, 1), [period, start]);
   const isCurrent = end.getTime() > today.getTime();
@@ -367,6 +425,9 @@ export default function History() {
         {exporting && (
           <ExportPanel key={`${period}${start.getTime()}`} from={start} to={end} onClose={() => setExporting(false)} />
         )}
+        {editingGoals && goals && (
+          <GoalsEditor goals={goals} save={saveGoals} onClose={() => setEditingGoals(false)} />
+        )}
         {error && <p className="text-center text-sm text-red-600">{error}</p>}
         {!data && !error && <p className="text-center text-sm text-muted">Loading…</p>}
 
@@ -383,6 +444,24 @@ export default function History() {
               </div>
               <MacroGrid t={totals} divisor={1} />
             </section>
+
+            {goals && (period === "day" || loggedDays > 0) && (
+              <section className="space-y-2">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-medium text-muted">Protein &amp; fibre goals</h2>
+                  <button onClick={() => setEditingGoals((v) => !v)} className="text-xs text-accent">
+                    {goalsSaved ? "Edit targets" : "Set targets"}
+                  </button>
+                </div>
+                {period === "day" ? (
+                  <div className="rounded-xl bg-surface px-3 py-2.5">
+                    <GoalBars goals={goals} protein={totals.protein_g} fiber={totals.fiber_g} onEdit={() => setEditingGoals(true)} />
+                  </div>
+                ) : (
+                  <GoalSummary goals={goals} days={days} onEdit={() => setEditingGoals(true)} />
+                )}
+              </section>
+            )}
 
             {period !== "day" && loggedDays > 1 && (
               <section className="space-y-2">
@@ -424,15 +503,22 @@ export default function History() {
 
             {days.map((d) => {
               const t = sum(d.meals);
+              const hit = goals && d.meals.length > 0 ? goalStatus(goals, t.protein_g, t.fiber_g) : null;
               return (
                 <section key={dayKey(d.date)} className="space-y-2">
                   {period !== "day" && (
-                    <div className="flex items-baseline justify-between border-b border-black/5 pb-1 dark:border-white/10">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-black/5 pb-1 dark:border-white/10">
                       <h3 className="font-medium">
                         {d.date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
                       </h3>
                       <span className="text-xs text-muted tabular-nums">
                         {fmt(t.calories)} kcal · P {fmt(t.protein_g)} · C {fmt(t.carbs_g)} · F {fmt(t.fat_g)}
+                        {hit && (
+                          <span className="ml-2 inline-block space-x-1.5">
+                            <GoalMark met={hit.protein} label="Protein" />
+                            <GoalMark met={hit.fiber} label="Fibre" />
+                          </span>
+                        )}
                       </span>
                     </div>
                   )}
