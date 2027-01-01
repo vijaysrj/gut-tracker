@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { ensureSchema, sql } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+import { DEFAULT_GOALS, targets, type Goals } from "@/lib/goals";
 
 // Excel export of the signed-in person's meals and symptoms, for sharing with a
 // nutritionist or doctor. Dates and times are shown in the person's time zone.
@@ -81,7 +82,7 @@ export async function GET(req: Request) {
 
   await ensureSchema();
   const db = sql();
-  const [meals, symptoms] = (await Promise.all([
+  const [meals, symptoms, goalRows] = (await Promise.all([
     db`
       SELECT eaten_at, description, location_type, place, amount_spent::float8 AS amount_spent, currency, items,
         calories::float8 AS calories, protein_g::float8 AS protein_g, carbs_g::float8 AS carbs_g,
@@ -95,7 +96,15 @@ export async function GET(req: Request) {
       WHERE user_email = ${me} AND occurred_at >= ${from} AND occurred_at < ${to}
       ORDER BY occurred_at, id
     `,
-  ])) as [MealRow[], SymptomRow[]];
+    db`
+      SELECT weight_kg::float8 AS weight_kg, protein_per_kg::float8 AS protein_per_kg, fiber_g::float8 AS fiber_g
+      FROM goals WHERE user_email = ${me}
+    `,
+  ])) as [MealRow[], SymptomRow[], Goals[]];
+  const target = targets(goalRows[0] ?? DEFAULT_GOALS);
+  const P = MACROS.indexOf("protein_g");
+  const F = MACROS.indexOf("fiber_g");
+  const met = (v: number, t: number | null) => (t == null ? null : v >= t ? "Yes" : "No");
 
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
   const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short" });
@@ -145,11 +154,21 @@ export async function GET(req: Request) {
   }
   const summary = sheet(
     "Daily summary",
-    ["Date", "Day", "Meals", "Eaten outside", "Spent outside", ...MACRO_HEADERS, "Symptoms"],
-    [12, 6, 8, 10, 12, 12, 11, 11, 10, 10, 10, 50],
+    [
+      "Date", "Day", "Meals", "Eaten outside", "Spent outside", ...MACRO_HEADERS,
+      `Protein goal met (${target.protein_g ?? "no target"}${target.protein_g != null ? " g" : ""})`,
+      `Fibre goal met (${target.fiber_g} g)`, "Symptoms",
+    ],
+    [12, 6, 8, 10, 12, 12, 11, 11, 10, 10, 10, 14, 14, 50],
   );
   for (const [k, d] of [...daily.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    summary.addRow([k, d.day, d.meals, d.outside, d.spent || null, ...d.totals.map(num), d.symptoms.join("; ") || null]);
+    const logged = d.meals > 0;
+    summary.addRow([
+      k, d.day, d.meals, d.outside, d.spent || null, ...d.totals.map(num),
+      logged ? met(d.totals[P], target.protein_g) : null,
+      logged ? met(d.totals[F], target.fiber_g) : null,
+      d.symptoms.join("; ") || null,
+    ]);
   }
 
   // 2. Meals
