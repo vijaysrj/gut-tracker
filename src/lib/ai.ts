@@ -92,7 +92,7 @@ Symptoms
 - Log bloating, gas, acidity, reflux, cramps, constipation, loose stools, nausea, etc. Severity 1–5; if he doesn't give one, infer from his words (e.g. "very bloated" ≈ 4) or leave null.
 
 Reply style
-- 1–3 short lines, plain text, no markdown headers. For a logged meal, confirm what you logged with approximate calories and protein/carbs/fat, e.g. "Logged idli, sambar, chutney (≈420 kcal · P 12 g · C 70 g · F 9 g) at home."
+- 1–3 short lines, plain text, no markdown headers. For a logged meal, confirm what you logged with approximate calories, protein, carbs, fat and fibre, always spelling out each word (never single letters like P, C or F, which get confused with fibre), e.g. "Logged idli, sambar, chutney (≈420 kcal · Protein 12 g · Carbs 70 g · Fat 9 g · Fibre 6 g) at home." Round to whole grams.
 - For outside meals only, ask for the place and amount if missing. Don't ask anything about home meals' location.
 - You are not a doctor; for questions about patterns you can give general observations, but don't diagnose.`;
 

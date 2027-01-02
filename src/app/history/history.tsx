@@ -230,9 +230,9 @@ function MealRow({ m, showItems }: { m: Meal; showItems: boolean }) {
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted tabular-nums">
         <span className="font-semibold text-foreground">{fmt(Number(m.calories ?? 0))} kcal</span>
-        <span>P {fmt(Number(m.protein_g ?? 0))}g</span>
-        <span>C {fmt(Number(m.carbs_g ?? 0))}g</span>
-        <span>F {fmt(Number(m.fat_g ?? 0))}g</span>
+        <span>Protein {fmt(Number(m.protein_g ?? 0))}g</span>
+        <span>Carbs {fmt(Number(m.carbs_g ?? 0))}g</span>
+        <span>Fat {fmt(Number(m.fat_g ?? 0))}g</span>
         <span>Fibre {fmt(Number(m.fiber_g ?? 0))}g</span>
         <span>{where}</span>
       </div>
@@ -335,7 +335,7 @@ export default function History() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/history?from=${start.toISOString()}&to=${end.toISOString()}`)
+    fetch(`/api/history?from=${start.toISOString()}&to=${end.toISOString()}`, { cache: "no-store" })
       .then((r) => {
         if (r.status === 401) router.push("/login");
         if (!r.ok) throw new Error();
@@ -512,7 +512,7 @@ export default function History() {
                         {d.date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
                       </h3>
                       <span className="text-xs text-muted tabular-nums">
-                        {fmt(t.calories)} kcal · P {fmt(t.protein_g)} · C {fmt(t.carbs_g)} · F {fmt(t.fat_g)}
+                        {fmt(t.calories)} kcal · Protein {fmt(t.protein_g)}g · Carbs {fmt(t.carbs_g)}g · Fat {fmt(t.fat_g)}g · Fibre {fmt(t.fiber_g)}g
                         {hit && (
                           <span className="ml-2 inline-block space-x-1.5">
                             <GoalMark met={hit.protein} label="Protein" />

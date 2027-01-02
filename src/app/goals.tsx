@@ -32,12 +32,18 @@ export type GoalStatus = { protein: boolean | null; fiber: boolean };
 
 export function goalStatus(goals: Goals, protein: number, fiber: number): GoalStatus {
   const t = targets(goals);
-  return { protein: t.protein_g == null ? null : protein >= t.protein_g, fiber: fiber >= t.fiber_g };
+  // Compare whole grams, the same numbers the screen shows.
+  return {
+    protein: t.protein_g == null ? null : Math.round(protein) >= t.protein_g,
+    fiber: Math.round(fiber) >= t.fiber_g,
+  };
 }
 
 function Bar({ label, value, target, onSet }: { label: string; value: number; target: number | null; onSet?: () => void }) {
-  const met = target != null && value >= target;
-  const pct = target ? Math.min(100, (value / target) * 100) : 0;
+  // Round once so "12 / 30 g" and "18 g to go" always add up.
+  const shown = Math.round(value);
+  const met = target != null && shown >= target;
+  const pct = target ? Math.min(100, (shown / target) * 100) : 0;
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -55,7 +61,7 @@ function Bar({ label, value, target, onSet }: { label: string; value: number; ta
           )
         ) : (
           <span className="tabular-nums text-muted">
-            {Math.round(value)} / {target} g
+            {shown} / {target} g
           </span>
         )}
       </div>
@@ -66,7 +72,7 @@ function Bar({ label, value, target, onSet }: { label: string; value: number; ta
         />
       </div>
       {target != null && !met && (
-        <div className="mt-0.5 text-[11px] tabular-nums text-muted">{Math.ceil(target - value)} g to go</div>
+        <div className="mt-0.5 text-[11px] tabular-nums text-muted">{target - shown} g to go</div>
       )}
     </div>
   );
@@ -146,12 +152,20 @@ export function GoalsEditor({ goals, save, onClose }: { goals: Goals; save: (g: 
 export function TodayGoals({ refreshKey }: { refreshKey: unknown }) {
   const { goals } = useGoals();
   const [today, setToday] = useState<{ protein: number; fiber: number } | null>(null);
+  // Also re-read when the app comes back to the foreground: an installed iPhone app
+  // can stay open for days, and meals may have been logged or fixed elsewhere.
+  const [wake, setWake] = useState(0);
+  useEffect(() => {
+    const onShow = () => document.visibilityState === "visible" && setWake((n) => n + 1);
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
   useEffect(() => {
     let cancelled = false;
     const now = new Date();
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
-    fetch(`/api/history?from=${from.toISOString()}&to=${to.toISOString()}`)
+    fetch(`/api/history?from=${from.toISOString()}&to=${to.toISOString()}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d: { meals: { protein_g: number | null; fiber_g: number | null }[] }) => {
         if (cancelled) return;
@@ -164,7 +178,7 @@ export function TodayGoals({ refreshKey }: { refreshKey: unknown }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, wake]);
   if (!goals || !today) return null;
   return (
     <a href="/history" className="block border-b border-black/5 bg-surface/60 px-4 py-2 dark:border-white/10">

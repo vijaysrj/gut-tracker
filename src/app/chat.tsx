@@ -50,9 +50,9 @@ function MealCardView({ m }: { m: MealCard }) {
       <div className="font-medium">{m.description}</div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
         <span className="font-semibold text-foreground">{r(m.calories)} kcal</span>
-        <span>P {r(m.protein_g)}g</span>
-        <span>C {r(m.carbs_g)}g</span>
-        <span>F {r(m.fat_g)}g</span>
+        <span>Protein {r(m.protein_g)}g</span>
+        <span>Carbs {r(m.carbs_g)}g</span>
+        <span>Fat {r(m.fat_g)}g</span>
         <span>Fibre {r(m.fiber_g)}g</span>
       </div>
       <div className="mt-1 text-xs text-muted">{where}</div>
